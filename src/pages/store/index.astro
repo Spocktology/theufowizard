@@ -1,0 +1,62 @@
+---
+import Layout from '../../layouts/Layout.astro';
+
+const title = 'Store — The UFO Wizard';
+const description = 'The UFO Wizard apparel store. Shirts, hoodies, and accessories featuring UAP investigation designs. Print-on-demand by Printify.';
+
+const products = [
+  { name: 'Investigator Tee', price: '$24.99', desc: 'Classic cotton t-shirt with The UFO Wizard investigator logo. Available in multiple colors.', emoji: '👕' },
+  { name: 'Field Hoodie', price: '$44.99', desc: 'Warm fleece hoodie for night-sky observation sessions. Unisex fit, sizes S–3XL.', emoji: '🧥' },
+  { name: 'Disclosure Mug', price: '$16.99', desc: 'Ceramic mug for your morning coffee before the next sighting. Dishwasher and microwave safe.', emoji: '☕' },
+  { name: 'Sat Flare Sticker', price: '$5.99', desc: 'Durable vinyl sticker — slap it on your field kit, laptop, or telescope case.', emoji: '🌟' },
+  { name: 'MUFON Investigator Hat', price: '$22.99', desc: 'Adjustable embroidered cap for field investigations. One size fits most.', emoji: '🧢' },
+  { name: 'Evidence Lab Tote', price: '$19.99', desc: 'Canvas tote bag for carrying investigation gear. 100% cotton, machine washable.', emoji: '👜' },
+];
+---
+
+<Layout title={title} description={description}>
+  <section class="store-hero">
+    <div class="container">
+      <div class="section-label">Store</div>
+      <h2 class="section-title">The UFO Wizard Apparel</h2>
+      <p class="section-sub">Shirts, hoodies, and gear for field investigators and sky watchers. Every item is printed on demand and shipped directly from the manufacturer — which means no waste, no overstock, and every order is made just for you.</p>
+
+      <div class="store-grid">
+        {products.map((p) => (
+          <div class="store-product">
+            <div class="product-image">{p.emoji}</div>
+            <h3>{p.name}</h3>
+            <div class="product-price">{p.price}</div>
+            <p class="product-desc">{p.desc}</p>
+            <a href="/store/terms" class="store-cta">Coming Soon</a>
+          </div>
+        ))}
+      </div>
+
+      <div class="store-notice">
+        <div class="notice-icon">🛰</div>
+        <div>
+          <p><strong>Print-on-demand by Printify.</strong> Every product is made only after you order it. This keeps prices fair and eliminates textile waste. Orders are typically printed and shipped within 2–7 business days. Shipping times vary by location and product.</p>
+          <p style="margin-top: 12px;"><strong>Business:</strong> The UFO Wizard is a Doing Business As (DBA) name of Mystic Journeys, LLC. All sales are processed by Mystic Journeys, LLC.</p>
+          <p style="margin-top: 12px;">Questions about an order? Contact <a href="/contact" style="color: var(--accent); text-decoration: none;">joshrutledge@ourmysticjourneys.com</a> or use the <a href="/contact" style="color: var(--accent); text-decoration: none;">contact form</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top: 20px;">
+    <div class="container">
+      <div class="section-label">Policies</div>
+      <h2 class="section-title">Store Policies</h2>
+      <p class="section-sub">All store policies are handled in partnership with Printify. Review the full details before ordering.</p>
+
+      <div class="legal-links" style="margin-top: 32px; border-top: none; padding-top: 0;">
+        <a href="/store/returns">Return Policy</a>
+        <a href="/store/refunds">Refund & Dispute Policy</a>
+        <a href="/store/cancellation">Cancellation Policy</a>
+        <a href="/store/promotions">Promotion Terms</a>
+        <a href="/store/terms">Terms of Service</a>
+      </div>
+    </div>
+  </section>
+</Layout>
