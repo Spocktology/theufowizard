@@ -1,11 +1,18 @@
 // Printify API proxy — fetches products server-side, returns clean JSON for the store page.
-// GET /api/products  → returns array of products with images, prices, and Pop-Up Store links.
+// GET /api/products              → public products only (visible=true, has external.id)
+// GET /api/products?passcode=X   → includes hidden products (for field investigators)
 //
-// Requires Pages secret: PRINTIFY_API_TOKEN
+// Requires Pages secrets: PRINTIFY_API_TOKEN, FI_PASSCODE
 // Printify API does not support CORS, so this must run server-side.
 
 const SHOP_ID = '15504345';
 const POPUP_STORE = 'https://theufowizard.printify.me';
+
+// Products that are only shown on the gated /store/fi page, not the public store.
+// Add API product IDs here to gate them behind the FI passcode.
+const PRIVATE_PRODUCT_IDS = new Set([
+  '6b0486a8656f1ffc1109573c', // Arizona MUFON Field Investigator T-Shirt
+]);
 
 interface PrintifyProduct {
   id: string;
@@ -40,8 +47,15 @@ export const onRequestGet: PagesFunction = async (context) => {
     return json({ error: 'Printify API not configured' }, 500);
   }
 
-  // Check edge cache first (1 hour TTL)
-  const cacheKey = new Request('https://cache.local/products?v3', context.request);
+  // Check for passcode query param (for FI private store)
+  const url = new URL(context.request.url);
+  const passcode = url.searchParams.get('passcode') || '';
+  const fiPasscode = (context.env as Record<string, string>).FI_PASSCODE || '';
+  const includeHidden = passcode && fiPasscode && passcode === fiPasscode;
+
+  // Cache key includes whether hidden products are included
+  const cacheKeyValue = includeHidden ? 'fi' : 'public';
+  const cacheKey = new Request(`https://cache.local/products?v5-${cacheKeyValue}`, context.request);
   const cache = caches.default;
   const cached = await cache.match(cacheKey);
   if (cached) {
@@ -49,7 +63,6 @@ export const onRequestGet: PagesFunction = async (context) => {
   }
 
   try {
-    // Fetch all products (up to 50 per page — we have 15)
     const res = await fetch(
       `https://api.printify.com/v1/shops/${SHOP_ID}/products.json?limit=50`,
       {
@@ -68,25 +81,27 @@ export const onRequestGet: PagesFunction = async (context) => {
     const data = await res.json();
     const products: PrintifyProduct[] = data.data || [];
 
-    // Transform to clean store-ready format — only include products visible AND published to the Pop-Up Store
+    // Filter: include products with a Pop-Up Store ID.
+    // Public: exclude private products (PRIVATE_PRODUCT_IDS) and visible=false.
+    // FI passcode: include everything with a storefront ID (including private products).
     const storeProducts: StoreProduct[] = products
-      .filter((p) => p.visible !== false && p.external?.id) // must be visible and have a Pop-Up Store product ID
+      .filter((p) => {
+        if (!p.external?.id) return false; // must have a Pop-Up Store product ID
+        if (includeHidden) return true; // FI passcode: show everything with a storefront ID
+        // Public: hide private products and invisible products
+        if (PRIVATE_PRODUCT_IDS.has(p.id)) return false;
+        return p.visible !== false;
+      })
       .map((p) => {
-        // Find the first enabled image (prefer front view)
         const frontImg = p.images.find((i) => i.position === 'front') || p.images[0];
         const image = frontImg?.src || '';
 
-        // Find the minimum price among enabled variants
         const enabledPrices = p.variants
           .filter((v) => v.is_enabled)
           .map((v) => v.price);
         const price_from = enabledPrices.length > 0 ? Math.min(...enabledPrices) : 0;
 
-        // Get unique option names (e.g., "Size", "Color")
         const options = [...new Set(p.options.map((o) => o.name))];
-
-        // Use the external ID for the Pop-Up Store URL
-        const url = `${POPUP_STORE}/product/${p.external!.id}`;
 
         return {
           id: p.id,
@@ -95,13 +110,12 @@ export const onRequestGet: PagesFunction = async (context) => {
           image,
           price_from,
           price_display: price_from > 0 ? `$${(price_from / 100).toFixed(2)}` : '',
-          url,
+          url: `${POPUP_STORE}/product/${p.external!.id}`,
           options,
         };
       });
 
     const response = json({ products: storeProducts, count: storeProducts.length }, 200);
-    // Clone for cache
     const cachedResponse = response.clone();
     cachedResponse.headers.set('Cache-Control', 'public, max-age=3600, s-maxage=3600');
     context.waitUntil(cache.put(cacheKey, cachedResponse));
