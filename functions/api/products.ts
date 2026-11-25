@@ -19,6 +19,8 @@ interface PrintifyProduct {
     is_default?: boolean;
   }>;
   options: Array<{ name: string; type: string }>;
+  external?: { id?: string; handle?: string };
+  visible?: boolean;
 }
 
 interface StoreProduct {
@@ -39,7 +41,7 @@ export const onRequestGet: PagesFunction = async (context) => {
   }
 
   // Check edge cache first (1 hour TTL)
-  const cacheKey = new Request('https://cache.local/products', context.request);
+  const cacheKey = new Request('https://cache.local/products?v3', context.request);
   const cache = caches.default;
   const cached = await cache.match(cacheKey);
   if (cached) {
@@ -66,32 +68,37 @@ export const onRequestGet: PagesFunction = async (context) => {
     const data = await res.json();
     const products: PrintifyProduct[] = data.data || [];
 
-    // Transform to clean store-ready format
-    const storeProducts: StoreProduct[] = products.map((p) => {
-      // Find the first enabled image (prefer front view)
-      const frontImg = p.images.find((i) => i.position === 'front') || p.images[0];
-      const image = frontImg?.src || '';
+    // Transform to clean store-ready format — only include products visible AND published to the Pop-Up Store
+    const storeProducts: StoreProduct[] = products
+      .filter((p) => p.visible !== false && p.external?.id) // must be visible and have a Pop-Up Store product ID
+      .map((p) => {
+        // Find the first enabled image (prefer front view)
+        const frontImg = p.images.find((i) => i.position === 'front') || p.images[0];
+        const image = frontImg?.src || '';
 
-      // Find the minimum price among enabled variants
-      const enabledPrices = p.variants
-        .filter((v) => v.is_enabled)
-        .map((v) => v.price);
-      const price_from = enabledPrices.length > 0 ? Math.min(...enabledPrices) : 0;
+        // Find the minimum price among enabled variants
+        const enabledPrices = p.variants
+          .filter((v) => v.is_enabled)
+          .map((v) => v.price);
+        const price_from = enabledPrices.length > 0 ? Math.min(...enabledPrices) : 0;
 
-      // Get unique option names (e.g., "Size", "Color")
-      const options = [...new Set(p.options.map((o) => o.name))];
+        // Get unique option names (e.g., "Size", "Color")
+        const options = [...new Set(p.options.map((o) => o.name))];
 
-      return {
-        id: p.id,
-        title: p.title,
-        description: p.description || '',
-        image,
-        price_from,
-        price_display: price_from > 0 ? `$${(price_from / 100).toFixed(2)}` : '',
-        url: `${POPUP_STORE}/product/${p.id}`,
-        options,
-      };
-    });
+        // Use the external ID for the Pop-Up Store URL
+        const url = `${POPUP_STORE}/product/${p.external!.id}`;
+
+        return {
+          id: p.id,
+          title: p.title,
+          description: p.description || '',
+          image,
+          price_from,
+          price_display: price_from > 0 ? `$${(price_from / 100).toFixed(2)}` : '',
+          url,
+          options,
+        };
+      });
 
     const response = json({ products: storeProducts, count: storeProducts.length }, 200);
     // Clone for cache
