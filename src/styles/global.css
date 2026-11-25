@@ -884,8 +884,8 @@ footer ul li a:hover { color: var(--text); }
 
 .store-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
   margin-top: 48px;
 }
 
@@ -1072,7 +1072,13 @@ footer ul li a:hover { color: var(--text); }
   color: var(--accent);
 }
 
+@media (max-width: 1200px) {
+  .store-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 900px) {
+  .store-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 500px) {
   .store-grid { grid-template-columns: 1fr; }
 }
 
