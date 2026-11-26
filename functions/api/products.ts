@@ -39,6 +39,7 @@ interface StoreProduct {
   price_display: string;
   url: string;
   options: string[];
+  category: string;
 }
 
 export const onRequestGet: PagesFunction = async (context) => {
@@ -55,7 +56,7 @@ export const onRequestGet: PagesFunction = async (context) => {
 
   // Cache key includes whether hidden products are included
   const cacheKeyValue = includeHidden ? 'fi' : 'public';
-  const cacheKey = new Request(`https://cache.local/products?v5-${cacheKeyValue}`, context.request);
+  const cacheKey = new Request(`https://cache.local/products?v6-${cacheKeyValue}`, context.request);
   const cache = caches.default;
   const cached = await cache.match(cacheKey);
   if (cached) {
@@ -103,6 +104,17 @@ export const onRequestGet: PagesFunction = async (context) => {
 
         const options = [...new Set(p.options.map((o) => o.name))];
 
+        // Determine category from title and options
+        const lowerTitle = p.title.toLowerCase();
+        let category = 'Other';
+        if (lowerTitle.includes('hoodie') || lowerTitle.includes('fleece')) {
+          category = 'Hoodies';
+        } else if (lowerTitle.includes('t-shirt') || lowerTitle.includes('tee') || lowerTitle.includes('t shirt')) {
+          category = 'T-Shirts';
+        } else if (lowerTitle.includes('beanie') || lowerTitle.includes('cap') || lowerTitle.includes('hat') || lowerTitle.includes('snapback') || lowerTitle.includes('headwear')) {
+          category = 'Headwear';
+        }
+
         return {
           id: p.id,
           title: p.title,
@@ -112,6 +124,7 @@ export const onRequestGet: PagesFunction = async (context) => {
           price_display: price_from > 0 ? `$${(price_from / 100).toFixed(2)}` : '',
           url: `${POPUP_STORE}/product/${p.external!.id}`,
           options,
+          category,
         };
       });
 

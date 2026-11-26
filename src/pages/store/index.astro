@@ -16,11 +16,21 @@ const description = 'The UFO Wizard apparel store. Shirts, beanies, caps, and ac
 
   <section style="padding-top: 20px;">
     <div class="container">
+      <div id="store-filters" class="store-filters" style="display:none;">
+        <button class="filter-btn active" data-cat="all">All</button>
+        <button class="filter-btn" data-cat="T-Shirts">T-Shirts</button>
+        <button class="filter-btn" data-cat="Hoodies">Hoodies</button>
+        <button class="filter-btn" data-cat="Headwear">Headwear</button>
+      </div>
+
       <div id="store-loading" class="store-loading">
         <div class="loading-spinner"></div>
         <p>Loading products…</p>
       </div>
       <div id="store-grid" class="store-grid" style="display:none;"></div>
+      <div id="store-empty" class="store-empty" style="display:none;">
+        <p>No products in this category yet. Check back soon!</p>
+      </div>
       <div id="store-error" class="store-error" style="display:none;">
         <p>Couldn't load products right now. Visit the <a href="https://theufowizard.printify.me/products" target="_blank" rel="noopener" style="color: var(--accent);">full store on Printify</a> instead.</p>
       </div>
@@ -59,6 +69,41 @@ const description = 'The UFO Wizard apparel store. Shirts, beanies, caps, and ac
 </Layout>
 
 <style is:global>
+  .store-filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 32px;
+  }
+  .filter-btn {
+    padding: 8px 20px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-btn:hover {
+    border-color: var(--border-hover);
+    color: var(--text);
+  }
+  .filter-btn.active {
+    background: var(--accent);
+    color: #07080d;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+  .store-empty {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--text-dim);
+    font-size: 16px;
+  }
+
   .store-loading {
     text-align: center;
     padding: 60px 24px;
@@ -162,6 +207,84 @@ const description = 'The UFO Wizard apparel store. Shirts, beanies, caps, and ac
     var loading = document.getElementById('store-loading');
     var grid = document.getElementById('store-grid');
     var errorBox = document.getElementById('store-error');
+    var emptyBox = document.getElementById('store-empty');
+    var filtersEl = document.getElementById('store-filters');
+    var allProducts = [];
+    var activeFilter = 'all';
+
+    // Filter button handlers
+    document.querySelectorAll('.filter-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        activeFilter = btn.getAttribute('data-cat');
+        renderGrid();
+      });
+    });
+
+    function renderGrid() {
+      grid.innerHTML = '';
+      var filtered = activeFilter === 'all'
+        ? allProducts
+        : allProducts.filter(function(p) { return p.category === activeFilter; });
+
+      if (filtered.length === 0) {
+        grid.style.display = 'none';
+        emptyBox.style.display = 'block';
+        return;
+      }
+
+      emptyBox.style.display = 'none';
+      grid.style.display = 'grid';
+
+      filtered.forEach(function(p) {
+        var card = document.createElement('div');
+        card.className = 'store-product-card';
+
+        var imgWrap = document.createElement('div');
+        imgWrap.className = 'product-img-wrap';
+
+        var img = document.createElement('img');
+        img.className = 'product-img';
+        img.src = p.image;
+        img.alt = p.title;
+        img.loading = 'lazy';
+        imgWrap.appendChild(img);
+        card.appendChild(imgWrap);
+
+        var body = document.createElement('div');
+        body.className = 'product-body';
+
+        var h3 = document.createElement('h3');
+        h3.textContent = p.title;
+        body.appendChild(h3);
+
+        if (p.price_display) {
+          var price = document.createElement('div');
+          price.className = 'product-price-tag';
+          price.textContent = 'From ' + p.price_display;
+          body.appendChild(price);
+        }
+
+        if (p.options && p.options.length) {
+          var opts = document.createElement('div');
+          opts.className = 'product-options';
+          opts.textContent = p.options.join(' · ');
+          body.appendChild(opts);
+        }
+
+        var btn = document.createElement('a');
+        btn.className = 'buy-btn';
+        btn.href = p.url;
+        btn.target = '_blank';
+        btn.rel = 'noopener';
+        btn.textContent = 'View Product →';
+        body.appendChild(btn);
+
+        card.appendChild(body);
+        grid.appendChild(card);
+      });
+    }
 
     fetch('/api/products')
       .then(function(res) { return res.json(); })
@@ -170,56 +293,10 @@ const description = 'The UFO Wizard apparel store. Shirts, beanies, caps, and ac
           throw new Error(data.error || 'No products');
         }
 
+        allProducts = data.products;
         loading.style.display = 'none';
-        grid.style.display = 'grid';
-
-        data.products.forEach(function(p) {
-          var card = document.createElement('div');
-          card.className = 'store-product-card';
-
-          var imgWrap = document.createElement('div');
-          imgWrap.className = 'product-img-wrap';
-
-          var img = document.createElement('img');
-          img.className = 'product-img';
-          img.src = p.image;
-          img.alt = p.title;
-          img.loading = 'lazy';
-          imgWrap.appendChild(img);
-          card.appendChild(imgWrap);
-
-          var body = document.createElement('div');
-          body.className = 'product-body';
-
-          var h3 = document.createElement('h3');
-          h3.textContent = p.title;
-          body.appendChild(h3);
-
-          if (p.price_display) {
-            var price = document.createElement('div');
-            price.className = 'product-price-tag';
-            price.textContent = 'From ' + p.price_display;
-            body.appendChild(price);
-          }
-
-          if (p.options && p.options.length) {
-            var opts = document.createElement('div');
-            opts.className = 'product-options';
-            opts.textContent = p.options.join(' · ');
-            body.appendChild(opts);
-          }
-
-          var btn = document.createElement('a');
-          btn.className = 'buy-btn';
-          btn.href = p.url;
-          btn.target = '_blank';
-          btn.rel = 'noopener';
-          btn.textContent = 'View Product →';
-          body.appendChild(btn);
-
-          card.appendChild(body);
-          grid.appendChild(card);
-        });
+        filtersEl.style.display = 'flex';
+        renderGrid();
       })
       .catch(function(err) {
         console.error('Store load error:', err);
