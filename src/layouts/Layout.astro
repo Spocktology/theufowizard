@@ -60,8 +60,15 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
       </a>
       <div class="nav-links">
         <a href="/research">Research</a>
-        <a href="/sat-flare-checker">Sat Flare Checker</a>
-        <a href="/sat-or-ufo">Sat or UFO</a>
+        <div class="nav-dropdown">
+          <button class="nav-dropdown-toggle" type="button" aria-haspopup="true" aria-expanded="false">Tools <span class="caret">▾</span></button>
+          <div class="nav-dropdown-menu">
+            <a href="/sat-flare-checker">Sat Flare Checker</a>
+            <a href="/sat-or-ufo">Sat or UFO</a>
+            <a href="/evidence-lab">Evidence Lab</a>
+          </div>
+        </div>
+        <a href="/ufo-disclosure-timeline">UAP Disclosure Timeline</a>
         <a href="/store">Store</a>
         <a href="/speaking">Speaking</a>
         <a href="/press-kit">Press</a>
@@ -131,5 +138,30 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
         <p>Built with Astro · Deployed on Cloudflare</p>
       </div>
     </footer>
+
+    <script is:inline>
+      (function() {
+        var dd = document.querySelector('.nav-dropdown');
+        if (!dd) return;
+        var toggle = dd.querySelector('.nav-dropdown-toggle');
+        toggle.addEventListener('click', function(e) {
+          e.stopPropagation();
+          var isOpen = dd.classList.toggle('open');
+          toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+        document.addEventListener('click', function(e) {
+          if (!dd.contains(e.target)) {
+            dd.classList.remove('open');
+            toggle.setAttribute('aria-expanded', 'false');
+          }
+        });
+        document.addEventListener('keydown', function(e) {
+          if (e.key === 'Escape') {
+            dd.classList.remove('open');
+            toggle.setAttribute('aria-expanded', 'false');
+          }
+        });
+      })();
+    </script>
   </body>
 </html>
