@@ -68,4 +68,117 @@ const description = 'Josh Rutledge, MUFON Field Investigator and Chief Investiga
       </div>
     </div>
   </section>
+
+  <!-- The Other Side — cross-link to Mystic Journeys -->
+  <section style="padding-top: 0;">
+    <div class="container">
+      <div class="other-side">
+        <div class="other-side-image">
+          <img src="https://ourmysticjourneys.com/images/jar-headshot-aura.png" alt="Josh Rutledge — Intuitive & Spiritual Coach" loading="lazy" />
+        </div>
+        <div class="other-side-content">
+          <div class="other-side-label">The Other Side of the Work</div>
+          <h2>Where the Investigator Meets the Intuitive</h2>
+          <p>The same questions that drive my UAP field work — <em>what's really out there, and what does it mean?</em> — run deeper than sensor data and satellite catalogs. Eliminating the mundane is only half of it. The other half is helping people make sense of what's left: the experiences that don't fit, the questions you can't ask anyone else.</p>
+          <p>Under <strong>Mystic Journeys</strong>, I work one-on-one as an intuitive guide and spiritual coach — tarot, dowsing, and channeling for life transitions, spiritual growth, and encounters with the unexplained. Same grounded, judgment-free approach. Different set of tools.</p>
+          <a href="https://www.ourmysticjourneys.com" target="_blank" rel="noopener" class="other-side-btn">Explore Mystic Journeys →</a>
+        </div>
+      </div>
+    </div>
+  </section>
 </Layout>
+
+<style>
+  .other-side {
+    display: grid;
+    grid-template-columns: 0.75fr 1.25fr;
+    gap: 48px;
+    align-items: center;
+    background: linear-gradient(135deg, rgba(168, 132, 240, 0.09), rgba(109, 213, 200, 0.04));
+    border: 1px solid rgba(168, 132, 240, 0.25);
+    border-radius: 24px;
+    padding: 48px;
+    position: relative;
+    overflow: hidden;
+  }
+  .other-side::before {
+    content: '';
+    position: absolute;
+    top: -40%;
+    right: -10%;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(168, 132, 240, 0.18), transparent 70%);
+    pointer-events: none;
+  }
+  .other-side-image {
+    position: relative;
+    z-index: 1;
+  }
+  .other-side-image img {
+    width: 100%;
+    border-radius: 16px;
+    border: 1px solid rgba(168, 132, 240, 0.3);
+  }
+  .other-side-content {
+    position: relative;
+    z-index: 1;
+  }
+  .other-side-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 2.5px;
+    color: #c0a8f5;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .other-side-content h2 {
+    font-family: var(--font-serif);
+    font-size: clamp(26px, 3vw, 36px);
+    font-weight: 600;
+    line-height: 1.2;
+    margin-bottom: 20px;
+  }
+  .other-side-content p {
+    font-size: 16px;
+    color: var(--text-muted);
+    line-height: 1.75;
+    margin-bottom: 16px;
+  }
+  .other-side-content p em {
+    color: #c0a8f5;
+    font-style: italic;
+  }
+  .other-side-content strong {
+    color: var(--text);
+  }
+  .other-side-btn {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 14px 32px;
+    border-radius: 100px;
+    background: linear-gradient(135deg, #a884f0, #8b5fd0);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.25s;
+    box-shadow: 0 6px 24px rgba(168, 132, 240, 0.25);
+  }
+  .other-side-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 32px rgba(168, 132, 240, 0.35);
+  }
+  @media (max-width: 900px) {
+    .other-side {
+      grid-template-columns: 1fr;
+      gap: 32px;
+      padding: 32px;
+    }
+    .other-side-image {
+      max-width: 280px;
+      margin: 0 auto;
+    }
+  }
+</style>
