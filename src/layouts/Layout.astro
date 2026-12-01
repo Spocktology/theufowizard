@@ -25,7 +25,10 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
       gtag('js', new Date());
     </script>
 
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/favicon-180.png" />
     <link rel="canonical" href={canonicalURL} />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
@@ -55,7 +58,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
     <!-- Nav -->
     <nav>
       <a href="/" class="logo">
-        <span class="logo-mark"></span>
+        <img src="/images/logo-badge.png" alt="The UFO Wizard" class="logo-mark" width="32" height="32" />
         The UFO Wizard
       </a>
       <div class="nav-links">

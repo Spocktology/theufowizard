@@ -120,9 +120,8 @@ nav .logo .logo-mark {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: conic-gradient(from 180deg, var(--accent), var(--accent2), var(--accent-warm), var(--accent));
+  object-fit: cover;
   display: inline-block;
-  animation: rotate 20s linear infinite;
 }
 
 nav .nav-links {
