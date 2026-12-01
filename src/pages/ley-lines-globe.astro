@@ -1,0 +1,19 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const title = 'Ley Lines Globe — The UFO Wizard';
+const description = 'Interactive 3D globe mapping energy vortex great circles and the UVG (Unified Vector Geometry) grid. Overlay your own KML/KMZ data.';
+---
+
+<Layout title={title} description={description} fullViewport={true}>
+  <div class="iframe-header">
+    <span class="iframe-title">🌐 Ley Lines Globe</span>
+    <div class="iframe-actions">
+      <a href="https://spocktology.github.io/leylineglobe/" target="_blank" rel="noopener">Open in new tab ↗</a>
+      <a href="/">← Back</a>
+    </div>
+  </div>
+  <div class="iframe-container">
+    <iframe src="https://spocktology.github.io/leylineglobe/" title="Ley Lines Globe" loading="eager" allow="geolocation; fullscreen"></iframe>
+  </div>
+</Layout>
