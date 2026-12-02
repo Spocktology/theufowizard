@@ -2,5 +2,12 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "theufowizard",
   "compatibility_date": "2026-11-17",
-  "pages_build_output_dir": "dist"
+  "pages_build_output_dir": "dist",
+  "d1_databases": [
+    {
+      "binding": "CASES_DB",
+      "database_name": "theufowizard-cases",
+      "database_id": "3deba8d7-a11e-4912-8dba-5524a2452fa1"
+    }
+  ]
 }

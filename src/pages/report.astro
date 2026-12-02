@@ -1,0 +1,239 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const title = 'Report a Sighting — The UFO Wizard';
+const description = 'Submit your UAP sighting or unexplained experience for investigation. Include time, location, direction, and any details. Contact info optional — report anonymously if you prefer.';
+const TURNSTILE_SITEKEY = '0x4AAAAAAGdCMbUnQ2fEC0SI';
+---
+
+<Layout title={title} description={description}>
+  <section style="padding-top: 120px;">
+    <div class="container">
+      <div class="section-label">Report</div>
+      <h2 class="section-title">Submit Your Experience</h2>
+      <p class="section-sub">Saw something unexplained? Document it here. The more detail you provide — time, location, direction, duration — the better it can be investigated. Contact info is optional; you may report anonymously.</p>
+
+      <form id="report-form" class="report-form" autocomplete="on">
+        <!-- Honeypot -->
+        <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+          <label>Leave this empty<input type="text" name="_hp" tabindex="-1" autocomplete="off" /></label>
+        </div>
+
+        <div class="form-section">
+          <h3>The Sighting</h3>
+          <div class="form-field">
+            <label for="account">What did you experience? <span class="req">*</span></label>
+            <textarea id="account" name="account" rows="6" required placeholder="Describe what you saw or experienced in as much detail as you can — shape, color, movement, sound, how it ended…"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="sighting_datetime">When did it happen?</label>
+              <input type="text" id="sighting_datetime" name="sighting_datetime" placeholder="e.g. March 12 2026, ~9:15 PM" />
+            </div>
+            <div class="form-field">
+              <label for="duration">How long did it last?</label>
+              <input type="text" id="duration" name="duration" placeholder="e.g. about 2 minutes" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="location_text">Where were you?</label>
+            <input type="text" id="location_text" name="location_text" placeholder="City, landmark, or address" />
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="latitude">Latitude <span class="opt">(optional)</span></label>
+              <input type="text" id="latitude" name="latitude" placeholder="33.4152" />
+            </div>
+            <div class="form-field">
+              <label for="longitude">Longitude <span class="opt">(optional)</span></label>
+              <input type="text" id="longitude" name="longitude" placeholder="-111.8315" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="direction">Direction you were looking</label>
+              <input type="text" id="direction" name="direction" placeholder="e.g. NE, toward the mountains" />
+            </div>
+            <div class="form-field">
+              <label for="object_description">Object description</label>
+              <input type="text" id="object_description" name="object_description" placeholder="e.g. single orange light, triangle, metallic disc" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Your Contact <span class="opt">(optional — leave blank to stay anonymous)</span></h3>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="contact_name">Name</label>
+              <input type="text" id="contact_name" name="contact_name" autocomplete="name" placeholder="Your name" />
+            </div>
+            <div class="form-field">
+              <label for="contact_email">Email</label>
+              <input type="email" id="contact_email" name="contact_email" autocomplete="email" placeholder="you@email.com" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="contact_phone">Phone</label>
+            <input type="tel" id="contact_phone" name="contact_phone" autocomplete="tel" placeholder="Optional" />
+          </div>
+          <label class="checkbox-field">
+            <input type="checkbox" id="may_contact" name="may_contact" />
+            <span>You may contact me for follow-up about this report.</span>
+          </label>
+        </div>
+
+        <div class="cf-turnstile" data-sitekey={TURNSTILE_SITEKEY}></div>
+
+        <button type="submit" id="report-submit" class="btn-primary" style="width:100%;justify-content:center;">Submit Report →</button>
+        <p class="form-fine">Your report is stored securely and reviewed by Josh Rutledge. Contact details, if provided, are never shared. See how evidence is handled on the <a href="/research">Research</a> page.</p>
+        <div class="form-status" id="report-status" role="alert"></div>
+      </form>
+
+      <div id="report-success" class="report-success" style="display:none;">
+        <div class="success-icon">🛰</div>
+        <h3>Report Received</h3>
+        <p>Your case number is <strong id="case-number"></strong>. Thank you for the detailed report — every sighting helps.</p>
+        <p style="margin-top:12px;">Want to rule out a satellite first? Try the <a href="/sat-flare-checker">Satellite Flare Checker</a> or <a href="/sat-or-ufo">Sat or UFO</a> tools.</p>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
+<style>
+  .report-form { max-width: 760px; margin-top: 40px; display: flex; flex-direction: column; gap: 32px; }
+  .form-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+  }
+  .form-section h3 {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+  .form-section h3 .opt { font-family: var(--font-sans); font-size: 13px; font-weight: 400; color: var(--text-dim); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+  .form-field:last-child { margin-bottom: 0; }
+  .form-field label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+  .form-field .req { color: var(--accent); }
+  .form-field .opt { font-weight: 400; font-size: 11px; color: var(--text-dim); }
+  .form-field input, .form-field textarea {
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-hover);
+    background: var(--bg-deep);
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: vertical;
+  }
+  .form-field input::placeholder, .form-field textarea::placeholder { color: var(--text-dim); }
+  .form-field input:focus, .form-field textarea:focus { border-color: var(--accent); }
+  .checkbox-field { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: var(--text-muted); cursor: pointer; }
+  .checkbox-field input { margin-top: 3px; accent-color: var(--accent); }
+  .form-fine { font-size: 12px; color: var(--text-dim); line-height: 1.6; }
+  .form-fine a { color: var(--accent); text-decoration: none; }
+  .form-status { text-align: center; font-size: 14px; padding: 12px; border-radius: var(--radius-sm); display: none; }
+  .form-status.visible { display: block; }
+  .form-status.error { background: rgba(224,101,107,0.1); border: 1px solid #e0656b; color: #e0656b; }
+  .report-success {
+    max-width: 760px;
+    margin-top: 40px;
+    background: linear-gradient(135deg, rgba(74,216,200,0.09), rgba(104,150,240,0.05));
+    border: 1px solid rgba(74,216,200,0.3);
+    border-radius: var(--radius);
+    padding: 48px;
+    text-align: center;
+  }
+  .report-success .success-icon { font-size: 40px; margin-bottom: 16px; }
+  .report-success h3 { font-family: var(--font-serif); font-size: 28px; font-weight: 600; margin-bottom: 12px; }
+  .report-success p { color: var(--text-muted); font-size: 16px; line-height: 1.6; }
+  .report-success strong { color: var(--accent); font-size: 18px; }
+  .report-success a { color: var(--accent); text-decoration: none; }
+  @media (max-width: 760px) { .form-row { grid-template-columns: 1fr; } }
+</style>
+
+<script is:inline>
+  (function() {
+    var form = document.getElementById('report-form');
+    if (!form) return;
+    var submitBtn = document.getElementById('report-submit');
+    var statusEl = document.getElementById('report-status');
+    var successEl = document.getElementById('report-success');
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      statusEl.classList.remove('visible');
+
+      var account = form.elements['account'].value.trim();
+      if (account.length < 10) {
+        showError('Please describe what you experienced.');
+        return;
+      }
+
+      // Turnstile token
+      var tokenEl = form.querySelector('[name="cf-turnstile-response"]');
+      var token = tokenEl ? tokenEl.value : '';
+      if (!token) {
+        showError('Please complete the spam check and try again.');
+        return;
+      }
+
+      var data = {
+        account: account,
+        sighting_datetime: form.elements['sighting_datetime'].value.trim(),
+        duration: form.elements['duration'].value.trim(),
+        location_text: form.elements['location_text'].value.trim(),
+        latitude: form.elements['latitude'].value.trim(),
+        longitude: form.elements['longitude'].value.trim(),
+        direction: form.elements['direction'].value.trim(),
+        object_description: form.elements['object_description'].value.trim(),
+        contact_name: form.elements['contact_name'].value.trim(),
+        contact_email: form.elements['contact_email'].value.trim(),
+        contact_phone: form.elements['contact_phone'].value.trim(),
+        may_contact: form.elements['may_contact'].checked,
+        _hp: form.elements['_hp'].value.trim(),
+        cf_turnstile_response: token
+      };
+
+      submitBtn.textContent = 'Submitting…';
+      submitBtn.disabled = true;
+
+      fetch('/api/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      }).then(function(r) { return r.json(); }).then(function(res) {
+        if (res.success) {
+          form.style.display = 'none';
+          document.getElementById('case-number').textContent = res.case_number || '';
+          successEl.style.display = 'block';
+          successEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          showError(res.error || 'Something went wrong. Please try again.');
+          submitBtn.textContent = 'Submit Report →';
+          submitBtn.disabled = false;
+          if (window.turnstile) window.turnstile.reset();
+        }
+      }).catch(function() {
+        showError('Network error. Please try again.');
+        submitBtn.textContent = 'Submit Report →';
+        submitBtn.disabled = false;
+        if (window.turnstile) window.turnstile.reset();
+      });
+    });
+
+    function showError(msg) {
+      statusEl.textContent = msg;
+      statusEl.className = 'form-status visible error';
+    }
+  })();
+</script>
