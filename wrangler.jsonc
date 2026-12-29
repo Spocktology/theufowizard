@@ -9,5 +9,11 @@
       "database_name": "theufowizard-cases",
       "database_id": "3deba8d7-a11e-4912-8dba-5524a2452fa1"
     }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "EVIDENCE_BUCKET",
+      "bucket_name": "theufowizard-evidence"
+    }
   ]
 }

@@ -62,6 +62,22 @@ const TURNSTILE_SITEKEY = '0x4AAAAAAGdCMbUnQ2fEC0SI';
         </div>
 
         <div class="form-section">
+          <h3>Evidence <span class="opt">(optional — photos or videos)</span></h3>
+          <div class="form-field">
+            <label for="file-input">Attach photos or videos</label>
+            <div id="file-drop" class="file-drop">
+              <div class="file-drop-inner">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:0.5;margin-bottom:8px;"><path d="M12 16V4m0 0L8 8m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+                <p>Click to browse or drop files here</p>
+                <p class="file-drop-sub">JPEG, PNG, WebP, HEIC, GIF, MP4, MOV, or WebM — up to 100&nbsp;MB each, max 10 files</p>
+              </div>
+              <input type="file" id="file-input" name="files" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,image/gif,video/mp4,video/quicktime,video/webm" />
+            </div>
+          </div>
+          <div id="file-list" class="file-list"></div>
+        </div>
+
+        <div class="form-section">
           <h3>Your Contact <span class="opt">(optional — leave blank to stay anonymous)</span></h3>
           <div class="form-row">
             <div class="form-field">
@@ -159,6 +175,48 @@ const TURNSTILE_SITEKEY = '0x4AAAAAAGdCMbUnQ2fEC0SI';
   .report-success strong { color: var(--accent); font-size: 18px; }
   .report-success a { color: var(--accent); text-decoration: none; }
   @media (max-width: 760px) { .form-row { grid-template-columns: 1fr; } }
+  .file-drop {
+    position: relative;
+    border: 2px dashed var(--border-hover);
+    border-radius: var(--radius);
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    color: var(--text-muted);
+  }
+  .file-drop:hover { border-color: var(--accent); }
+  .file-drop.dragover { border-color: var(--accent); background: rgba(74,216,200,0.06); }
+  .file-drop p { margin: 0; font-size: 14px; }
+  .file-drop-sub { font-size: 12px !important; color: var(--text-dim); margin-top: 6px !important; }
+  .file-drop input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .file-list { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+  .file-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; border-radius: var(--radius-sm);
+    background: var(--bg-deep); border: 1px solid var(--border);
+    font-size: 14px; color: var(--text-muted);
+  }
+  .file-item .file-icon { font-size: 18px; flex-shrink: 0; }
+  .file-item .file-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-item .file-size { color: var(--text-dim); font-size: 12px; white-space: nowrap; }
+  .file-item .file-remove {
+    cursor: pointer; color: var(--text-dim); font-size: 18px; padding: 0 4px;
+    flex-shrink: 0; transition: color 0.15s;
+  }
+  .file-item .file-remove:hover { color: #e0656b; }
+  .file-item.uploading .file-icon { animation: pulse 1s infinite; }
+  .file-item.uploaded .file-icon { color: var(--accent); }
+  .file-item.error { border-color: #e0656b; }
+  .file-item.error .file-name { color: #e0656b; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .upload-progress {
+    font-size: 13px; color: var(--text-muted); text-align: center; padding: 12px;
+    display: none;
+  }
+  .upload-progress.visible { display: block; }
 </style>
 
 <script is:inline>
@@ -168,7 +226,64 @@ const TURNSTILE_SITEKEY = '0x4AAAAAAGdCMbUnQ2fEC0SI';
     var submitBtn = document.getElementById('report-submit');
     var statusEl = document.getElementById('report-status');
     var successEl = document.getElementById('report-success');
+    var fileDrop = document.getElementById('file-drop');
+    var fileInput = document.getElementById('file-input');
+    var fileListEl = document.getElementById('file-list');
+    var selectedFiles = [];
 
+    // --- File picker ---
+    fileInput.addEventListener('change', function() {
+      addFiles(fileInput.files);
+    });
+    fileDrop.addEventListener('dragover', function(e) {
+      e.preventDefault(); fileDrop.classList.add('dragover');
+    });
+    fileDrop.addEventListener('dragleave', function() {
+      fileDrop.classList.remove('dragover');
+    });
+    fileDrop.addEventListener('drop', function(e) {
+      e.preventDefault(); fileDrop.classList.remove('dragover');
+      addFiles(e.dataTransfer.files);
+    });
+
+    function addFiles(fileList) {
+      for (var i = 0; i < fileList.length; i++) {
+        if (selectedFiles.length >= 10) break;
+        selectedFiles.push(fileList[i]);
+      }
+      renderFileList();
+    }
+
+    function renderFileList() {
+      fileListEl.innerHTML = '';
+      selectedFiles.forEach(function(f, idx) {
+        var item = document.createElement('div');
+        item.className = 'file-item';
+        var isImg = f.type.startsWith('image/');
+        var isVid = f.type.startsWith('video/');
+        var icon = isImg ? '🖼' : isVid ? '🎬' : '📄';
+        var sizeKb = (f.size / 1024).toFixed(0);
+        var sizeStr = sizeKb > 1024 ? (sizeKb / 1024).toFixed(1) + ' MB' : sizeKb + ' KB';
+        item.innerHTML = '<span class="file-icon">' + icon + '</span>' +
+          '<span class="file-name">' + f.name + '</span>' +
+          '<span class="file-size">' + sizeStr + '</span>' +
+          '<span class="file-remove" data-idx="' + idx + '">×</span>';
+        fileListEl.appendChild(item);
+      });
+      fileListEl.querySelectorAll('.file-remove').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          selectedFiles.splice(parseInt(btn.dataset.idx, 10), 1);
+          renderFileList();
+        });
+      });
+    }
+
+    function formatBytes(b) {
+      if (b > 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + ' MB';
+      return (b / 1024).toFixed(0) + ' KB';
+    }
+
+    // --- Submit ---
     form.addEventListener('submit', function(e) {
       e.preventDefault();
       statusEl.classList.remove('visible');
@@ -179,7 +294,6 @@ const TURNSTILE_SITEKEY = '0x4AAAAAAGdCMbUnQ2fEC0SI';
         return;
       }
 
-      // Turnstile token
       var tokenEl = form.querySelector('[name="cf-turnstile-response"]');
       var token = tokenEl ? tokenEl.value : '';
       if (!token) {
@@ -207,22 +321,75 @@ const TURNSTILE_SITEKEY = '0x4AAAAAAGdCMbUnQ2fEC0SI';
       submitBtn.textContent = 'Submitting…';
       submitBtn.disabled = true;
 
+      // Step 1: create the case
       fetch('/api/report', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       }).then(function(r) { return r.json(); }).then(function(res) {
-        if (res.success) {
-          form.style.display = 'none';
-          document.getElementById('case-number').textContent = res.case_number || '';
-          successEl.style.display = 'block';
-          successEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        } else {
+        if (!res.success) {
           showError(res.error || 'Something went wrong. Please try again.');
           submitBtn.textContent = 'Submit Report →';
           submitBtn.disabled = false;
           if (window.turnstile) window.turnstile.reset();
+          return;
         }
+
+        var caseId = res.case_id;
+        var caseNumber = res.case_number || '';
+
+        // Step 2: upload files (if any)
+        if (selectedFiles.length === 0 || !caseId) {
+          showSuccess(caseNumber);
+          return;
+        }
+
+        var uploaded = 0;
+        var failed = 0;
+        var progressEl = document.createElement('div');
+        progressEl.className = 'upload-progress visible';
+        progressEl.textContent = 'Uploading evidence (0/' + selectedFiles.length + ')…';
+        form.appendChild(progressEl);
+
+        function uploadNext() {
+          if (uploaded + failed >= selectedFiles.length) {
+            if (failed > 0) {
+              progressEl.textContent = uploaded + ' file(s) uploaded, ' + failed + ' failed.';
+            } else {
+              progressEl.textContent = '';
+            }
+            showSuccess(caseNumber);
+            return;
+          }
+          var idx = uploaded + failed;
+          var f = selectedFiles[idx];
+          var fd = new FormData();
+          fd.append('case_id', String(caseId));
+          fd.append('file', f);
+          progressEl.textContent = 'Uploading evidence (' + (uploaded + 1) + '/' + selectedFiles.length + '): ' + f.name;
+
+          var fileItems = fileListEl.querySelectorAll('.file-item');
+          if (fileItems[idx]) fileItems[idx].classList.add('uploading');
+
+          fetch('/api/upload', { method: 'POST', body: fd })
+            .then(function(r) { return r.json(); })
+            .then(function(upRes) {
+              if (upRes.success) {
+                uploaded++;
+                if (fileItems[idx]) { fileItems[idx].classList.remove('uploading'); fileItems[idx].classList.add('uploaded'); }
+              } else {
+                failed++;
+                if (fileItems[idx]) { fileItems[idx].classList.remove('uploading'); fileItems[idx].classList.add('error'); }
+              }
+              uploadNext();
+            })
+            .catch(function() {
+              failed++;
+              if (fileItems[idx]) { fileItems[idx].classList.remove('uploading'); fileItems[idx].classList.add('error'); }
+              uploadNext();
+            });
+        }
+        uploadNext();
       }).catch(function() {
         showError('Network error. Please try again.');
         submitBtn.textContent = 'Submit Report →';
@@ -230,6 +397,13 @@ const TURNSTILE_SITEKEY = '0x4AAAAAAGdCMbUnQ2fEC0SI';
         if (window.turnstile) window.turnstile.reset();
       });
     });
+
+    function showSuccess(caseNumber) {
+      form.style.display = 'none';
+      document.getElementById('case-number').textContent = caseNumber || '';
+      successEl.style.display = 'block';
+      successEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
 
     function showError(msg) {
       statusEl.textContent = msg;

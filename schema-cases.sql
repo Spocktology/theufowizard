@@ -35,4 +35,17 @@ CREATE TABLE IF NOT EXISTS cases (
 CREATE INDEX IF NOT EXISTS idx_cases_disposition ON cases(disposition);
 CREATE INDEX IF NOT EXISTS idx_cases_created ON cases(created_at);
 
+-- Evidence files stored in R2 (theufowizard-evidence bucket)
+CREATE TABLE IF NOT EXISTS case_files (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  case_id INTEGER NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+  r2_key TEXT NOT NULL,            -- random opaque key in R2
+  filename TEXT NOT NULL,         -- original filename (sanitized)
+  content_type TEXT NOT NULL,     -- MIME type
+  size_bytes INTEGER NOT NULL,
+  uploaded_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_case_files_case ON case_files(case_id);
+
 -- Phase 2 will add a case_files table for R2-stored evidence.

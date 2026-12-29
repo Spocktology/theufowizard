@@ -123,6 +123,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return Number.isFinite(n) ? n : null;
   };
 
+  let caseId: number | null = null;
+
   try {
     await env.CASES_DB.prepare(
       `INSERT INTO cases (
@@ -141,6 +143,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       clip(b.contact_name, 100), contactEmail || null, clip(b.contact_phone, 40), mayContact,
       'new', ipHash, clip(request.headers.get('User-Agent'), 300)
     ).run();
+    // D1 .run() doesn't return last_row_id reliably; query it back.
+    const row = await env.CASES_DB.prepare(
+      'SELECT id FROM cases WHERE case_number = ?'
+    ).bind(caseNumber).first<{ id: number }>();
+    caseId = row?.id ?? null;
   } catch (e) {
     console.error('D1 insert error:', e);
     return json({ error: 'Could not save your report. Please try again later.' }, 500);
@@ -178,5 +185,5 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     }
   }
 
-  return json({ success: true, case_number: caseNumber, message: 'Report received.' }, 200);
+  return json({ success: true, case_id: caseId, case_number: caseNumber, message: 'Report received.' }, 200);
 };
