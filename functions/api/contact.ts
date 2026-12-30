@@ -1,14 +1,20 @@
 // Cloudflare Pages Function — contact form handler
-// POST /api/contact  body: { name, email, subject?, message, _hp? }
+// POST /api/contact  body: { name, email, subject?, message, _hp?, cf_turnstile_response }
 //
 // Emails the form submission to joshrutledge@ourmysticjourneys.com
 // via Zoho Mail. Uses the same Zoho credentials as ourmysticjourneys.
+// Protected by Cloudflare Turnstile + IP-based rate limiting (3/hour).
 // Requires Pages secrets:
-//   ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_REFRESH_TOKEN, ZOHO_ACCOUNT_ID
+//   ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_REFRESH_TOKEN, ZOHO_ACCOUNT_ID,
+//   TURNSTILE_SECRET
 
 import { getZohoAccessToken, sendZohoMail, type ZohoEnv } from '../_shared/zoho';
+import { checkRateLimit, getClientIp } from '../_shared/ratelimit';
 
-interface Env extends ZohoEnv {}
+interface Env extends ZohoEnv {
+  CASES_DB: D1Database;
+  TURNSTILE_SECRET: string;
+}
 
 const TO_ADDRESS = 'joshrutledge@ourmysticjourneys.com';
 
@@ -21,6 +27,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   let subject: string;
   let message: string;
   let hp: string;
+  let turnstileToken: string;
 
   try {
     const body = await request.json();
@@ -29,6 +36,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     subject = String(body?.subject ?? '').trim().slice(0, 200);
     message = String(body?.message ?? '').trim().slice(0, 10000);
     hp = String(body?._hp ?? '').trim(); // honeypot — should be empty
+    turnstileToken = String(body?.cf_turnstile_response ?? '').trim();
   } catch {
     return json({ error: 'Invalid request' }, 400);
   }
@@ -36,6 +44,23 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Honeypot — silently succeed for bots
   if (hp) {
     return json({ success: true, message: 'Thanks!' }, 200);
+  }
+
+  // Rate limit: 3 contact submissions per hour per IP (checked before Turnstile
+  // so tokenless bot spam is counted and throttled too)
+  const ip = getClientIp(request);
+  const allowed = await checkRateLimit(env, ip, 'contact', 3);
+  if (!allowed) {
+    return json({ error: 'Too many submissions from your address. Please try again later.' }, 429);
+  }
+
+  // Turnstile verification
+  if (!turnstileToken) {
+    return json({ error: 'Please complete the verification check.' }, 400);
+  }
+  const turnstileOk = await verifyTurnstile(env.TURNSTILE_SECRET, turnstileToken, ip);
+  if (!turnstileOk) {
+    return json({ error: 'Verification check failed. Please reload and try again.' }, 403);
   }
 
   // Validate
@@ -116,4 +141,23 @@ function escapeHtml(s: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+async function verifyTurnstile(secret: string, token: string, ip: string): Promise<boolean> {
+  if (!secret || !token) return false;
+  const form = new FormData();
+  form.append('secret', secret);
+  form.append('response', token);
+  if (ip) form.append('remoteip', ip);
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: form,
+    });
+    const data = await res.json();
+    return data.success === true;
+  } catch (e) {
+    console.error('Turnstile verify error:', e);
+    return false;
+  }
 }

@@ -8,6 +8,7 @@
 // D1 binding: CASES_DB
 
 import { getZohoAccessToken, sendZohoMail, type ZohoEnv } from '../_shared/zoho';
+import { checkRateLimit, getClientIp } from '../_shared/ratelimit';
 
 interface Env extends ZohoEnv {
   CASES_DB: D1Database;
@@ -70,7 +71,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return json({ success: true, message: 'Thank you.' }, 200);
   }
 
-  const ip = request.headers.get('CF-Connecting-IP') || '';
+  const ip = getClientIp(request);
+
+  // Rate limit: 3 reports per hour per IP (checked before Turnstile so
+  // tokenless bot spam is counted and throttled too)
+  const rateAllowed = await checkRateLimit(env, ip, 'report', 3);
+  if (!rateAllowed) {
+    return json({ error: 'Too many reports from your address. Please try again later.' }, 429);
+  }
 
   // Turnstile
   const token = String(b.cf_turnstile_response ?? '');

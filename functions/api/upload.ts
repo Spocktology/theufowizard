@@ -8,6 +8,8 @@
 //
 // Bindings: EVIDENCE_BUCKET (R2), CASES_DB (D1), TURNSTILE_SECRET
 
+import { checkRateLimit, getClientIp } from '../_shared/ratelimit';
+
 interface Env {
   EVIDENCE_BUCKET: R2Bucket;
   CASES_DB: D1Database;
@@ -49,6 +51,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   if (!env.EVIDENCE_BUCKET) {
     return json({ error: 'Evidence storage is not configured.' }, 500);
+  }
+
+  // Rate limit: 10 uploads per hour per IP (files are tied to a case_id,
+  // but cap volume to prevent abuse)
+  const ip = getClientIp(request);
+  const rateAllowed = await checkRateLimit(env, ip, 'upload', 10);
+  if (!rateAllowed) {
+    return json({ error: 'Too many uploads from your address. Please try again later.' }, 429);
   }
 
   let formData: FormData;

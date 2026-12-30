@@ -49,6 +49,8 @@ const description = 'Contact Josh Rutledge, MUFON Investigator, for sighting rep
               Send Message →
             </button>
 
+            <div class="cf-turnstile" data-sitekey="0x4AAAAAAGdCMbUnQ2fEC0SI" data-size="compact"></div>
+
             <div class="form-status" id="cf-status" role="alert"></div>
           </form>
         </div>
@@ -106,6 +108,8 @@ const description = 'Contact Josh Rutledge, MUFON Investigator, for sighting rep
     </div>
   </section>
 </Layout>
+
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
 <style>
   .contact-form {
@@ -194,12 +198,16 @@ const description = 'Contact Josh Rutledge, MUFON Investigator, for sighting rep
 
       var data = {};
       try {
+        var tsToken = '';
+        var tsEl = form.querySelector('[name="cf-turnstile-response"]');
+        if (tsEl) tsToken = tsEl.value;
         data = {
           name: form.elements['name'].value.trim(),
           email: form.elements['email'].value.trim(),
           subject: form.elements['subject'].value.trim(),
           message: form.elements['message'].value.trim(),
-          _hp: form.elements['_hp'].value.trim()
+          _hp: form.elements['_hp'].value.trim(),
+          cf_turnstile_response: tsToken
         };
       } catch(_) {
         return;
@@ -207,6 +215,11 @@ const description = 'Contact Josh Rutledge, MUFON Investigator, for sighting rep
 
       if (!data.name || !data.email || !data.message) {
         showStatus('Please fill in all required fields.', 'error');
+        return;
+      }
+
+      if (!data.cf_turnstile_response) {
+        showStatus('Please complete the verification check.', 'error');
         return;
       }
 
@@ -230,12 +243,14 @@ const description = 'Contact Josh Rutledge, MUFON Investigator, for sighting rep
             showStatus(result.error || 'Something went wrong. Please try again.', 'error');
             submitBtn.textContent = 'Send Message →';
             submitBtn.disabled = false;
+            if (window.turnstile) window.turnstile.reset();
           }
         })
         .catch(function() {
           showStatus('Network error. Please try again.', 'error');
           submitBtn.textContent = 'Send Message →';
           submitBtn.disabled = false;
+          if (window.turnstile) window.turnstile.reset();
         });
     });
 
