@@ -1,5 +1,7 @@
 // Cloudflare Pages Function — evidence file upload to R2
-// POST /api/upload  (multipart/form-data: case_id, file)
+// POST /api/upload  (multipart/form-data: file)
+// Header: X-Upload-Token — issued by /api/report after Turnstile passes; it
+// identifies the case, so files can only go to the case just submitted.
 //
 // Stores the file in the theufowizard-evidence R2 bucket with a random opaque
 // key, records metadata in the case_files D1 table. Validates MIME type +
@@ -9,6 +11,7 @@
 // Bindings: EVIDENCE_BUCKET (R2), CASES_DB (D1), TURNSTILE_SECRET
 
 import { checkRateLimit, getClientIp } from '../_shared/ratelimit';
+import { verifyUploadToken } from '../_shared/uploadtoken';
 
 interface Env {
   EVIDENCE_BUCKET: R2Bucket;
@@ -53,7 +56,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return json({ error: 'Evidence storage is not configured.' }, 500);
   }
 
-  // Rate limit: 10 uploads per hour per IP (files are tied to a case_id,
+  // Rate limit: 10 uploads per hour per IP (files are tied to a case,
   // but cap volume to prevent abuse)
   const ip = getClientIp(request);
   const rateAllowed = await checkRateLimit(env, ip, 'upload', 10);
@@ -61,17 +64,20 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return json({ error: 'Too many uploads from your address. Please try again later.' }, 429);
   }
 
+  // Check the token before reading the (potentially large) body
+  const caseId = await verifyUploadToken(
+    env.TURNSTILE_SECRET,
+    request.headers.get('X-Upload-Token') ?? ''
+  );
+  if (!caseId) {
+    return json({ error: 'Upload not authorized or expired. Please submit your report again.' }, 403);
+  }
+
   let formData: FormData;
   try {
     formData = await request.formData();
   } catch {
     return json({ error: 'Invalid upload request.' }, 400);
-  }
-
-  const caseIdRaw = formData.get('case_id');
-  const caseId = parseInt(String(caseIdRaw ?? ''), 10);
-  if (!Number.isFinite(caseId) || caseId <= 0) {
-    return json({ error: 'Missing or invalid case_id.' }, 400);
   }
 
   // Verify the case exists

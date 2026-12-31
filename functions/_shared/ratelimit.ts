@@ -38,25 +38,19 @@ export async function checkRateLimit(
       )`
     ).run();
 
-    // Count requests in the current window
-    const count = await env.CASES_DB.prepare(
-      `SELECT COUNT(*) as cnt FROM rate_limits
-       WHERE ip = ?1 AND action = ?2 AND created_at >= ?3`
-    ).bind(ip, action, windowStart).first<{ cnt: number }>();
+    // Count and record in one statement so parallel requests can't slip past the limit.
+    // created_at must use the same ISO format as windowStart: they are compared as text,
+    // and SQLite's datetime('now') ("YYYY-MM-DD HH:MM:SS") sorts before any same-day ISO value.
+    // The random suffix keeps the primary key unique within the same millisecond.
+    const createdAt = `${new Date(now).toISOString()}-${crypto.randomUUID()}`;
+    const result = await env.CASES_DB.prepare(
+      `INSERT INTO rate_limits (ip, action, created_at)
+       SELECT ?1, ?2, ?3
+       WHERE (SELECT COUNT(*) FROM rate_limits
+              WHERE ip = ?1 AND action = ?2 AND created_at >= ?4) < ?5`
+    ).bind(ip, action, createdAt, windowStart, maxRequests).run();
 
-    const currentCount = count?.cnt ?? 0;
-
-    if (currentCount >= maxRequests) {
-      return false; // rate limited
-    }
-
-    // Insert this request
-    await env.CASES_DB.prepare(
-      `INSERT OR IGNORE INTO rate_limits (ip, action, created_at)
-       VALUES (?1, ?2, datetime('now'))`
-    ).bind(ip, action).run();
-
-    return true;
+    return result.meta.changes > 0; // no row written = rate limited
   } catch (e) {
     // Fail open on errors — don't block real users because of a D1 hiccup
     console.error('Rate limit check failed:', e);

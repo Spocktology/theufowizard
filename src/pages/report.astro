@@ -335,11 +335,11 @@ const TURNSTILE_SITEKEY = '0x4AAAAAAGdCMbUnQ2fEC0SI';
           return;
         }
 
-        var caseId = res.case_id;
+        var uploadToken = res.upload_token;
         var caseNumber = res.case_number || '';
 
         // Step 2: upload files (if any)
-        if (selectedFiles.length === 0 || !caseId) {
+        if (selectedFiles.length === 0 || !uploadToken) {
           showSuccess(caseNumber);
           return;
         }
@@ -364,14 +364,13 @@ const TURNSTILE_SITEKEY = '0x4AAAAAAGdCMbUnQ2fEC0SI';
           var idx = uploaded + failed;
           var f = selectedFiles[idx];
           var fd = new FormData();
-          fd.append('case_id', String(caseId));
           fd.append('file', f);
           progressEl.textContent = 'Uploading evidence (' + (uploaded + 1) + '/' + selectedFiles.length + '): ' + f.name;
 
           var fileItems = fileListEl.querySelectorAll('.file-item');
           if (fileItems[idx]) fileItems[idx].classList.add('uploading');
 
-          fetch('/api/upload', { method: 'POST', body: fd })
+          fetch('/api/upload', { method: 'POST', headers: { 'X-Upload-Token': uploadToken }, body: fd })
             .then(function(r) { return r.json(); })
             .then(function(upRes) {
               if (upRes.success) {

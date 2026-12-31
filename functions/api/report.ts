@@ -9,6 +9,7 @@
 
 import { getZohoAccessToken, sendZohoMail, type ZohoEnv } from '../_shared/zoho';
 import { checkRateLimit, getClientIp } from '../_shared/ratelimit';
+import { createUploadToken } from '../_shared/uploadtoken';
 
 interface Env extends ZohoEnv {
   CASES_DB: D1Database;
@@ -193,5 +194,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     }
   }
 
-  return json({ success: true, case_id: caseId, case_number: caseNumber, message: 'Report received.' }, 200);
+  // Lets this submitter (and only them) attach evidence files to this case
+  const uploadToken = caseId ? await createUploadToken(env.TURNSTILE_SECRET, caseId) : null;
+
+  return json({ success: true, case_id: caseId, upload_token: uploadToken, case_number: caseNumber, message: 'Report received.' }, 200);
 };

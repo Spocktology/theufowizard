@@ -82,7 +82,7 @@ Each tool is a separate `Spocktology` repo on GitHub Pages, embedded via a full-
 
 ## Security: all public endpoints MUST have Turnstile + rate limiting
 This was exploited on the sister site (OurMysticJourneys.com) — bots used unauthenticated forms as email relays. Every endpoint that triggers email or DB writes must have:
-1. **Turnstile** (invisible bot challenge) — widget on form + server-side siteverify.
+1. **Turnstile** (invisible bot challenge) — widget on form + server-side siteverify. Exception: `/api/upload` requires a signed `X-Upload-Token` instead, which `/api/report` issues after its Turnstile check (`_shared/uploadtoken.ts`).
 2. **IP rate limiting** — `_shared/ratelimit.ts`, D1-backed sliding window. Checked BEFORE Turnstile. Fails open on D1 errors.
 3. **Honeypot** (`_hp` field) + input validation.
 - Protected: `/api/contact` (3/hr), `/api/report` (3/hr), `/api/upload` (10/hr).
